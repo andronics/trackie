@@ -4,7 +4,8 @@ Per tracker, the Peers and Hit & Run rows are joined on tracker ID into one
 record. Status, in order of precedence:
 
   hnr        on the Hit & Run list (stays there until the reset or 1:1,
-             even if seeding has resumed)
+             even if seeding has resumed; TorrentDay's redesigned page leaves
+             out torrents being seeded, so those take their Peers status)
   required   on Peers with time still to go, or still leeching
   satisfied  on Peers with the seeding requirement met
 

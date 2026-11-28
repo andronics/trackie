@@ -9,7 +9,7 @@ One per tracker torrent ID, found under `torrents.<hash>` when matched, or in `u
 | Field | Type | Meaning |
 |-------|------|---------|
 | `tracker` | `"ipt"` \| `"td"` | Which tracker this record is from |
-| `tracker_id` | int | The tracker's own torrent ID (`/t/<id>`, `details.php?id=<id>`) |
+| `tracker_id` | int | The tracker's own torrent ID (`/t/<id>`, `torrent.php?id=<id>`, `details.php?id=<id>`) |
 | `name` | string | Torrent name as the tracker shows it. From the Hit & Run page when available, since that's always the full name |
 | `name_truncated` | bool | `true` when `name` is a shortened Peers name ending in `...` |
 | `status` | `"hnr"` \| `"required"` \| `"satisfied"` | See [How It Works](How-It-Works#3-build-records). `hnr` beats `required` beats `satisfied` |

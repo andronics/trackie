@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 
 from trackie.matching import MappingStore, Matcher, normalise
+from trackie.sites import SITES
 from trackie.sources import Grab, QbtTorrent, SourceError
 
 H1, H2, H3, H4 = "1" * 40, "2" * 40, "3" * 40, "4" * 40
@@ -54,6 +55,13 @@ def matcher(tmp_path: Path, **kw: Any) -> Matcher:
 
 def test_normalise() -> None:
     assert normalise("Show.Name_S01E01  1080p") == "show name s01e01 1080p"
+
+
+@pytest.mark.parametrize(
+    "path", ["details.php?id=42", "download.php/42/x.torrent", "torrent.php?id=42", "t/42"]
+)
+def test_td_link_forms_give_the_tracker_id(path: str) -> None:
+    assert SITES["td"].tracker_id(f"https://www.torrentday.com/{path}") == 42
 
 
 def test_arr_history_gives_exact_mappings_for_both_trackers(tmp_path: Path) -> None:

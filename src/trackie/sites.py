@@ -62,7 +62,7 @@ SITES: dict[str, Site] = {
         min_ratio=0.3,
         id_in_url=re.compile(
             r"//(?:[\w-]+\.)*(?:torrentday\.(?:com|cool)|tday\.love)"
-            r"/(?:details\.php\?id=|download\.php/)(\d+)",
+            r"/(?:(?:details|torrent)\.php\?id=|download\.php/|t/)(\d+)",
             re.IGNORECASE,
         ),
     ),

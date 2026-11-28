@@ -1,8 +1,8 @@
 """Parsers against scrubbed pages saved from both sites on 2026-10-20.
 
 Expected counts were checked by hand against the live pages when saved. The
-*_peers_redesign fixtures are synthetic: IPT's Peers layout from 2026-10-31 and
-TorrentDay's from 2026-11-28.
+*_redesign fixtures are synthetic: IPT's Peers layout from 2026-10-31, and
+TorrentDay's Peers and Hit & Run layouts from 2026-11-28.
 """
 
 import re
@@ -351,6 +351,53 @@ def test_td_hnr_empty_list_needs_zero_count(page: Page) -> None:
         r'(H&amp;R Torrents</span>\s*<span class="tdm-seedback__stat-v">)2<', r"\g<1>0<", no_table
     )
     assert td.parse_hnr(zero).rows == []
+
+
+def test_td_hnr_redesign_rows(page: Page) -> None:
+    result = td.parse_hnr(page("td_hnr_redesign"))
+    assert [r.tracker_id for r in result.rows] == [1000101, 1000102]
+    assert result.account.ratio == pytest.approx(1.234)
+
+    fresh, part = result.rows
+    assert fresh.name == "Example Show S02E03 480p x264"
+    assert fresh.downloaded_b == round(51.26 * MB)
+    assert fresh.uploaded_b == 0  # "0.00 kB"
+    assert fresh.gap_b == round(51.26 * MB)
+    assert fresh.seed_time_s == 0  # not the "72.0 h to go" under it
+    assert fresh.stopped_ago_s is None
+    assert fresh.clear_cost_points == 5
+
+    assert part.uploaded_b == 512 * MB
+    assert part.gap_b == round(1.05 * GB)
+    assert part.seed_time_s == round(26.5 * 3600)
+    assert part.clear_cost_points == pytest.approx(1055.5)
+
+
+def test_td_hnr_redesign_empty_list_needs_zero_count(page: Page) -> None:
+    no_table = _td_without_table(page("td_hnr_redesign"))
+    # The heading still says 2, so a missing table is a layout problem
+    with pytest.raises(ParseError, match="0 Hit & Run rows of 2"):
+        td.parse_hnr(no_table)
+    assert td.parse_hnr(no_table.replace("<span>(2)</span>", "<span>(0)</span>")).rows == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "error"),
+    [
+        ("<span>(2)</span>", "", "no torrent count"),
+        ("<span>(2)</span>", "<span>(1,000)</span>", "2 Hit & Run rows of 1000"),
+        (">Gap</th>", ">Owed</th>", "missing columns"),
+        ('href="/torrent.php?id=1000101"', 'href="/t/x"', "without a torrent link"),
+        ('class="tsb-time"', 'class="tsb-clock"', "seeding time"),
+    ],
+)
+def test_td_hnr_redesign_layout_change_is_an_error(
+    page: Page, old: str, new: str, error: str
+) -> None:
+    html = page("td_hnr_redesign")
+    assert old in html
+    with pytest.raises(ParseError, match=error):
+        td.parse_hnr(html.replace(old, new))
 
 
 # --- Failure modes -----------------------------------------------------------

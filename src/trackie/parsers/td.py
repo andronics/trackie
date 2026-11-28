@@ -1,11 +1,12 @@
 """TorrentDay: Peers (/peers?u=<uid>) and Hit & Run (/seed_back.php) pages.
 
-TD uses semantic tdm-* classes, with a tdm-seedback__table on the H&R page.
+The site was redesigned by 2026-11-28, and both layouts are parsed:
 
-The site was redesigned by 2026-11-28: the header stats became tdh-stat items
-(before: ub-stat), and the Peers page's one tdm-peers-card section per role
-became a single table.tdm-pr-table with a Status pill per row, 100 rows a page
-("Page 1 of 5"). Both layouts are parsed.
+- header stats: tdh-stat items (before: ub-stat);
+- Peers: a single table.tdm-pr-table with a Status pill per row, 100 rows a page
+  (before: one tdm-peers-card section per role);
+- Hit & Run: a table.tsb-table under a heading giving the count (before: a
+  tdm-seedback__table).
 """
 
 import re
@@ -37,6 +38,8 @@ from trackie.units import parse_number
 _PEERS_ID = re.compile(r"[?;&]t=(\d+)")
 _HNR_ID = re.compile(r"details\.php\?id=(\d+)")
 _T_PATH = re.compile(r"/t/(\d+)")
+_TORRENT_PHP = re.compile(r"/torrent\.php\?id=(\d+)")
+_BRACKETED = re.compile(r"\((\d[\d,]*)\)")
 _INT = re.compile(r"\d+")
 _BP = re.compile(r"([\d.,]+)\s*BP", re.IGNORECASE)
 
@@ -245,11 +248,65 @@ def _hnr_count_stat(doc: BeautifulSoup) -> int | None:
 def parse_hnr(html: str) -> HnrPage:
     doc = soup(html)
     account = parse_account(doc)
+    if doc.select_one("div.tsb") is not None:
+        return HnrPage(account=account, rows=_hnr_rows(doc))
+    return HnrPage(account=account, rows=_legacy_hnr_rows(doc))
+
+
+def _hnr_rows(doc: BeautifulSoup) -> list[HnrRow]:
+    heading = _BRACKETED.search(text(doc.select_one("h2.tsb-h2 span")))
+    if heading is None:
+        raise ParseError("Hit & Run page gives no torrent count; layout changed?")
+    stated = int(heading.group(1).replace(",", ""))
+
+    rows: list[HnrRow] = []
+    table = doc.select_one("table.tsb-table")
+    if table is not None:
+        head = table.select_one("thead tr")
+        if head is None:
+            raise ParseError("Hit & Run table has no header")
+        cols = header_index(head)
+        require_columns(cols, "torrent", "downloaded", "uploaded", "gap", "seeding time")
+
+        for tr in table.select("tbody > tr"):
+            cells = tr.find_all("td", recursive=False)
+            if not cells or (len(cells) == 1 and cells[0].get("colspan")):
+                continue  # a spacer or message row, not a torrent
+            link = cells[cols["torrent"]].find("a", href=_TORRENT_PHP)
+            if not isinstance(link, Tag):
+                raise ParseError("H&R row without a torrent link")
+            name = text(link)
+            # "26.5 h of 72": the bold figure is the time seeded so far
+            seeded = cells[cols["seeding time"]].select_one(".tsb-time b")
+            bp = _BP.search(text(tr.select_one('button[value^="c:"]')))
+
+            rows.append(
+                HnrRow(
+                    tracker_id=tracker_id(str(link.get("href", "")), _TORRENT_PHP),
+                    name=name,
+                    uploaded_b=size(text(cells[cols["uploaded"]]), f"{name}: uploaded"),
+                    downloaded_b=size(text(cells[cols["downloaded"]]), f"{name}: downloaded"),
+                    gap_b=size(text(cells[cols["gap"]]), f"{name}: gap"),
+                    seed_time_s=duration(text(seeded), f"{name}: seeding time"),
+                    stopped_ago_s=None,
+                    clear_cost_points=parse_number(bp.group(1)) if bp else None,
+                    raw={"clear": bp.group(0) if bp else ""},
+                )
+            )
+
+    # A missed row could let a torrent read as satisfied, so a short list fails the poll
+    if len(rows) < stated:
+        raise ParseError(f"{len(rows)} Hit & Run rows of {stated}; split list or layout changed?")
+    return rows
+
+
+def _legacy_hnr_rows(doc: BeautifulSoup) -> list[HnrRow]:
+    """The layout before the redesign."""
     table = doc.select_one("table.tdm-seedback__table")
     if table is None:
         # The page states its own count; trust "no table" only when that says 0
         if _hnr_count_stat(doc) == 0:
-            return HnrPage(account=account, rows=[])
+            return []
         raise ParseError("no Hit & Run table and no zero H&R count found")
     head = table.select_one("thead tr")
     if head is None:
@@ -280,4 +337,4 @@ def parse_hnr(html: str) -> HnrPage:
                 raw={"clear": bp.group(0) if bp else ""},
             )
         )
-    return HnrPage(account=account, rows=rows)
+    return rows

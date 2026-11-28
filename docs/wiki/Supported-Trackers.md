@@ -52,11 +52,13 @@ Failures only: torrents you stopped seeding before reaching the requirement.
 
 | Column | IPTorrents | TorrentDay |
 |--------|------------|------------|
-| Torrent | Full name, link `/t/<id>` | Full name, link `details.php?id=<id>` |
+| Torrent | Full name, link `/t/<id>` | Full name, link `torrent.php?id=<id>` (before the redesign `details.php?id=<id>`) |
 | Uploaded / Downloaded | Lifetime totals | Lifetime totals |
 | Gap | Bytes still needed for 1:1 → `gap_b` | Same |
-| Seeding Time | Seeded so far toward the reset ("0.0 hours") → `hnr_seed_time_s` | Same ("0.0 h") |
+| Seeding Time | Seeded so far toward the reset ("0.0 hours") → `hnr_seed_time_s` | Same ("26.5 h" of 72; the "to go" line is ignored) |
 | Extra | "N hours ago" stopped, zap cost in points | Clear cost in bonus points or upload credit |
+
+TorrentDay's redesigned page gives the number of torrents in its heading, `H&R Torrents (9)`. trackie fails the poll if it reads fewer rows than that (a list split over pages, or a changed layout), because a missed row could let a torrent read as satisfied. The page also says torrents being seeded do not count while your client reports them, so one you resume leaves this list and takes its status from Peers.
 
 ### The Page Header
 

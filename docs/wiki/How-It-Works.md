@@ -47,7 +47,7 @@ Peers rows and Hit & Run rows are joined on the tracker's torrent ID into one **
 
 | Status | Meaning |
 |--------|---------|
-| `hnr` | On the Hit & Run list. Stays there until reset or 1:1, even if you've started seeding again |
+| `hnr` | On the Hit & Run list. IPT keeps it there until reset or 1:1, even if you've started seeding again; TorrentDay's redesigned page leaves out torrents being seeded |
 | `required` | On Peers with time still to go ("4.9 days to go"), or still downloading |
 | `satisfied` | On Peers, seeding requirement met (plain "2.1 weeks", no "to go") |
 

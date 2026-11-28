@@ -106,6 +106,19 @@ def test_td_peers_pages_are_all_fetched(page: Page, requests_mock: requests_mock
     assert len(clock.slept) == 2  # the request gap applies to every page
 
 
+def test_td_redesigned_site_is_read_whole(page: Page, requests_mock: requests_mock.Mocker) -> None:
+    site = SITES["td"]
+    requests_mock.get(f"{site.base_url}{site.hnr_path}", text=page("td_hnr_redesign"))
+    requests_mock.get(f"{site.base_url}/peers?u=1000000", text=page("td_peers_redesign"))
+    requests_mock.get(f"{site.base_url}/peers?u=1000000&p=2", text=page("td_peers_redesign_p2"))
+
+    result = client("td").fetch()
+
+    assert result.user_id == 1000000  # read from the new header's profile link
+    assert len(result.hnr.rows) == 2
+    assert len(result.peers.rows) == 7
+
+
 def test_ipt_peers_pager_loop_is_an_error(page: Page, requests_mock: requests_mock.Mocker) -> None:
     site = SITES["ipt"]
     requests_mock.get(f"{site.base_url}{site.hnr_path}", text=page("ipt_hnr"))
