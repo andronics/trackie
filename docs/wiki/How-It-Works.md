@@ -49,9 +49,9 @@ Peers rows and Hit & Run rows are joined on the tracker's torrent ID into one **
 |--------|---------|
 | `hnr` | On the Hit & Run list. IPT keeps it there until reset or 1:1, even if you've started seeding again; TorrentDay's redesigned page leaves out torrents being seeded |
 | `required` | On Peers with time still to go ("4.9 days to go"), or still downloading |
-| `satisfied` | On Peers, seeding requirement met (plain "2.1 weeks", no "to go") |
+| `satisfied` | On Peers, seeding requirement met: marked "Requirement met" on the redesigned pages, or a plain "2.1 weeks" with no "to go" on the earlier ones |
 
-`hnr` wins over the others. A torrent that's on **neither** page doesn't get a record at all: the tracker doesn't see it seeding, so its status is unknown. Unknown is never treated as satisfied.
+`hnr` wins over the others. A torrent that's on **neither** page doesn't get a record at all: the tracker doesn't see it seeding, so its status is unknown. Unknown is never treated as satisfied. For the same reason, a seeding row whose time can't be read, or on a redesigned page isn't marked met or shown as to go, fails the poll.
 
 ### 4. Match
 

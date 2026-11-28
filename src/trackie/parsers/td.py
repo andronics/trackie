@@ -23,6 +23,8 @@ from trackie.parsers.common import (
     page_position,
     percent,
     require_columns,
+    require_marked_seed_state,
+    require_seed_state,
     seed_time,
     session_lifetime,
     size,
@@ -149,10 +151,8 @@ def _peer_rows(table: Tag) -> list[PeerRow]:
         )
         seeding = cell(cells, cols, "seeding")
         seed_s, remaining_s = stacked_seed_time(seeding, ".tdm-pr-done", f"{name}: seeding")
-        # A seeder with nothing still to go counts as satisfied: only the page may say so
-        met = seeding is not None and seeding.select_one(".tdm-pr-done") is not None
-        if status == "seeding" and remaining_s is None and (seed_s is None or not met):
-            raise ParseError(f"{name}: seeding, but neither met nor to go; layout changed?")
+        if status == "seeding":
+            require_marked_seed_state(name, seeding, ".tdm-pr-done", seed_s, remaining_s)
 
         rows.append(
             PeerRow(
@@ -212,6 +212,9 @@ def _legacy_peer_rows(sections: list[Tag]) -> list[PeerRow]:
             seed_s, remaining_s = seed_time(
                 text(cell(cells, cols, "seed time")), f"{name}: seed time"
             )
+
+            if role == "seeder":
+                require_seed_state(name, seed_s, remaining_s)
 
             rows.append(
                 PeerRow(

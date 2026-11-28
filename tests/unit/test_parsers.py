@@ -313,6 +313,11 @@ def test_td_peers_redesign_missing_table_is_an_error(page: Page) -> None:
         ("tdm-pr-pager", "tdm-pr-pages", "no readable pager"),
         (">Page 1 of 2<", ">Page 1 / 2<", "no readable pager"),
         ("Total 959 MB", "Total lots", "unrecognised size"),
+        (
+            "2 days to go<span",
+            '2 days to go<span class="tdm-pr-done">1 day</span><span',
+            "neither met",
+        ),
     ],
 )
 def test_td_peers_redesign_layout_change_is_an_error(
@@ -398,6 +403,48 @@ def test_td_hnr_redesign_layout_change_is_an_error(
     assert old in html
     with pytest.raises(ParseError, match=error):
         td.parse_hnr(html.replace(old, new))
+
+
+# --- Seeders that can't be read ----------------------------------------------
+
+UNREAD = "neither met nor to go"
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        # The met element renamed: its time must not be taken as met
+        ('<span class="pr-done">569 h</span>', '<span class="pr-met">569 h</span>'),
+        # "to go" moved out of the cell's own text: the duration alone is not met
+        ("247 h to go<span", "247 h<span> to go</span><span"),
+        # Nothing readable at all
+        ('<span class="pr-done">569 h</span>', ""),
+        ('<span class="pr-done">569 h</span>', '<span class="pr-done"></span>'),
+        # A met element beside "to go" text contradicts itself
+        ("247 h to go<span", '247 h to go<span class="pr-done">89 h</span><span'),
+    ],
+)
+def test_ipt_redesign_unread_seeder_is_an_error(page: Page, old: str, new: str) -> None:
+    html = page("ipt_peers_redesign")
+    assert old in html
+    with pytest.raises(ParseError, match=UNREAD):
+        ipt.parse_peers(html.replace(old, new))
+
+
+@pytest.mark.parametrize(
+    ("parse", "name", "cell"),
+    [
+        (ipt.parse_peers, "ipt_peers", "4.9 days to go"),
+        (td.parse_peers, "td_peers", "23.0 hours to go"),
+    ],
+)
+def test_legacy_blank_seeder_is_an_error(
+    page: Page, parse: Callable[[str], object], name: str, cell: str
+) -> None:
+    html = page(name)
+    assert cell in html
+    with pytest.raises(ParseError, match=UNREAD):
+        parse(html.replace(cell, "", 1))
 
 
 # --- Failure modes -----------------------------------------------------------

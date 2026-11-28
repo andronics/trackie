@@ -39,8 +39,10 @@ IPT redesigned its Peers page around 2026-10-31, and trackie reads both layouts.
 TorrentDay redesigned its site by 2026-11-28, and trackie reads both layouts here too. Its new Peers page has the same columns and cells as IPT's, with these differences:
 
 - Seeding time is coarser: `6 weeks` with `Requirement met` under it, or `2 days to go`.
-- A seeding row that is neither marked met nor shows time to go, a status other than `Seeding` or `Leeching`, or an unreadable pager when the counts don't show that every row is on the page, fails the poll rather than being guessed at.
+- A status other than `Seeding` or `Leeching`, or an unreadable pager when the counts don't show that every row is on the page, fails the poll rather than being guessed at.
 - The page header changed on every page, including Hit & Run; trackie reads the old and the new one.
+
+**Unread means failed.** A seeding row counts as met only when the page says so. On the redesigned pages it must be marked met or show time to go, and not both; on the earlier ones it must show a time. Otherwise the poll fails and the last good data is kept.
 
 **Absence means unknown.** A paused, stalled or erroring torrent drops off the Peers page. trackie never reads that as "satisfied".
 

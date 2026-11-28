@@ -79,6 +79,17 @@ def seed_time(value: str, what: str) -> tuple[int | None, int | None]:
     return (None, seconds) if to_go else (seconds, None)
 
 
+# A seeder with nothing still to go counts as satisfied, and consumers delete on that:
+# a cell that doesn't clearly say so must fail the poll
+_UNREAD_SEEDER = "seeding, but neither met nor to go; layout changed?"
+
+
+def require_seed_state(name: str, seed_s: int | None, remaining_s: int | None) -> None:
+    """For a seeder in a layout with no "met" marker: it needs a time, met or to go."""
+    if seed_s is None and remaining_s is None:
+        raise ParseError(f"{name}: {_UNREAD_SEEDER}")
+
+
 def duration(value: str, what: str) -> int:
     try:
         return parse_duration(value)[0]
@@ -158,3 +169,14 @@ def next_page(pager: Tag | None) -> int | None:
         return None
     current, last = position
     return current + 1 if current < last else None
+
+
+def require_marked_seed_state(
+    name: str, el: Tag | None, done: str, seed_s: int | None, remaining_s: int | None
+) -> None:
+    """For a redesigned seeder: a time to go, or a time inside the met element."""
+    met = el is not None and el.select_one(done) is not None
+    # Only the met element is read when there is one: "to go" beside it contradicts it
+    to_go = "to go" in text(el).lower()
+    if remaining_s is None and (seed_s is None or not met or to_go):
+        raise ParseError(f"{name}: {_UNREAD_SEEDER}")
