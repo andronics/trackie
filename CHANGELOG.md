@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/andronics/trackie/compare/v0.2.2...v0.2.3) (2026-11-28)
+
+
+### 🐛 Bug Fixes
+
+* **parsers:** fail the poll on a seeder whose seeding time is unreadable ([#38](https://github.com/andronics/trackie/issues/38)) ([f6ce0f9](https://github.com/andronics/trackie/commit/f6ce0f925ac594ba074cc72e2a2990ba9ce1457d))
+* **td:** parse the redesigned site ([#36](https://github.com/andronics/trackie/issues/36)) ([7fa8c1c](https://github.com/andronics/trackie/commit/7fa8c1c4e40c3d45998d688ad840e2dbf412e397))
+
 ## [0.2.2](https://github.com/andronics/trackie/compare/v0.2.1...v0.2.2) (2026-11-04)
 
 
