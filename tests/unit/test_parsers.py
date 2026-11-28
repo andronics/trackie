@@ -1,7 +1,8 @@
 """Parsers against scrubbed pages saved from both sites on 2026-10-20.
 
 Expected counts were checked by hand against the live pages when saved. The
-ipt_peers_redesign fixtures are synthetic: IPT's Peers layout from 2026-10-31.
+*_peers_redesign fixtures are synthetic: IPT's Peers layout from 2026-10-31 and
+TorrentDay's from 2026-11-28.
 """
 
 import re
@@ -197,6 +198,130 @@ def test_td_account(page: Page) -> None:
     assert account.downloaded_b == 481 * GB
     assert account.bonus == pytest.approx(2636.7)
     assert (account.seeding, account.leeching) == (172, 0)
+
+
+def test_td_peers_redesign_rows(page: Page) -> None:
+    result = td.parse_peers(page("td_peers_redesign"))
+    rows = {r.tracker_id: r for r in result.rows}
+    assert list(rows) == [1000001, 1000002, 1000003, 1000004, 1000005]
+    assert result.next_page == 2
+    assert [r.role for r in result.rows] == ["seeder"] * 4 + ["leecher"]
+    assert not any(r.name_truncated for r in result.rows)
+
+    met = rows[1000001]
+    assert met.name == "Example Show S01E01 1080p WEB-DL"
+    # "901 KB" this session, "Total 959 MB" under it; the "513 B/s" rate line is not a total
+    assert met.session_uploaded_b == 901 * 1024
+    assert met.uploaded_b == 959 * MB
+    assert met.session_downloaded_b == 0  # "-"
+    assert met.downloaded_b == round(14.7 * GB)
+    assert met.seed_time_s == 6 * WEEK
+    assert met.remaining_s is None
+    assert met.progress_pct is None
+    assert met.client == "qBittorrent/5.2.4"
+
+    open_row = rows[1000002]
+    # No "Total" line: this session is the whole lifetime
+    assert open_row.session_uploaded_b == open_row.uploaded_b == 117 * MB
+    assert open_row.downloaded_b == round(1.49 * GB)
+    assert open_row.remaining_s == 2 * DAY
+    assert open_row.seed_time_s is None
+
+    nothing = rows[1000003]
+    assert (nothing.uploaded_b, nothing.session_uploaded_b) == (0, 0)
+
+    leecher = rows[1000005]
+    assert (leecher.seed_time_s, leecher.remaining_s) == (None, None)
+    assert leecher.downloaded_b == 512 * MB
+
+
+def test_td_redesign_account(page: Page) -> None:
+    account = td.parse_peers(page("td_peers_redesign")).account
+    assert account.ratio == pytest.approx(1.234)
+    assert account.uploaded_b == round(1.5 * 1024 * GB)
+    assert account.downloaded_b == 900 * GB
+    # The exact balance, not the "12.3k" the page's script writes over it
+    assert account.bonus == pytest.approx(12345.6)
+    assert (account.seeding, account.leeching) == (6, 1)
+
+
+def test_td_redesign_account_counts_over_a_thousand(page: Page) -> None:
+    html = page("td_peers_redesign").replace("<b>6</b></span>", "<b>1,234</b></span>")
+    assert td.parse_peers(html).account.seeding == 1234
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [("Leeching</dt>", "Downloaders</dt>"), ('tdm-pr-stat__value">6<', 'tdm-pr-stat__value">?<')],
+)
+def test_td_peers_redesign_no_pager_needs_both_counts(page: Page, old: str, new: str) -> None:
+    html = page("td_peers_redesign").replace("tdm-pr-pager", "tdm-pr-pages")
+    assert old in html
+    with pytest.raises(ParseError, match="no Peers counts"):
+        td.parse_peers(html.replace(old, new))
+
+
+def test_td_peers_redesign_one_page_needs_no_pager(page: Page) -> None:
+    html = re.sub(r"<nav [^>]*tdm-pr-pager.*?</nav>", "", page("td_peers_redesign"), flags=re.S)
+    # Make the counts match the five rows shown
+    html = html.replace('tdm-pr-stat__value">6<', 'tdm-pr-stat__value">4<')
+    assert td.parse_peers(html).next_page is None
+
+
+def test_td_redesign_account_missing_stat_is_an_error(page: Page) -> None:
+    html = page("td_peers_redesign").replace(">Down</span>", ">Downloaded</span>")
+    with pytest.raises(ParseError):
+        td.parse_peers(html)
+
+
+def test_td_peers_redesign_last_page(page: Page) -> None:
+    result = td.parse_peers(page("td_peers_redesign_p2"))
+    assert result.next_page is None
+    assert [r.tracker_id for r in result.rows] == [1000006, 1000007]
+
+
+def test_td_peers_redesign_raw_has_no_address(page: Page) -> None:
+    for row in td.parse_peers(page("td_peers_redesign")).rows:
+        assert "address" not in row.raw
+        assert "192.0.2" not in " ".join(row.raw.values())
+
+
+def _td_without_table(html: str) -> str:
+    return re.sub(r"<table .*?</table>", "", html, flags=re.S)
+
+
+def test_td_peers_redesign_empty_list_is_valid(page: Page) -> None:
+    html = _td_without_table(page("td_peers_redesign"))
+    html = re.sub(r'(tdm-pr-stat__value">)[61]<', r"\g<1>0<", html)
+    assert td.parse_peers(html).rows == []
+
+
+def test_td_peers_redesign_missing_table_is_an_error(page: Page) -> None:
+    # The page still counts 6 seeding, so a missing table is a layout problem
+    with pytest.raises(ParseError, match="no Peers table"):
+        td.parse_peers(_td_without_table(page("td_peers_redesign")))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "error"),
+    [
+        (">Seeding</a>", ">Seeded</a>", "missing columns"),
+        (">Leeching</span>", ">Paused</span>", "unknown Peers status"),
+        ('class="tdm-pr-done"', 'class="tdm-pr-met"', "neither met nor to go"),
+        # "to go" moved out of the cell's own text: the duration alone must not read as met
+        ("2 days to go<span", "2 days<span> to go</span><span", "neither met nor to go"),
+        ("tdm-pr-pager", "tdm-pr-pages", "no readable pager"),
+        (">Page 1 of 2<", ">Page 1 / 2<", "no readable pager"),
+        ("Total 959 MB", "Total lots", "unrecognised size"),
+    ],
+)
+def test_td_peers_redesign_layout_change_is_an_error(
+    page: Page, old: str, new: str, error: str
+) -> None:
+    html = page("td_peers_redesign")
+    assert old in html
+    with pytest.raises(ParseError, match=error):
+        td.parse_peers(html.replace(old, new))
 
 
 # --- TD Hit & Run ------------------------------------------------------------

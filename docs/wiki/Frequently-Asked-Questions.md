@@ -36,7 +36,7 @@ Because the tracker decides, not the client. qBittorrent's seeding time can rese
 
 ### Q: Does trackie change anything on the trackers or in qBittorrent?
 
-No. It only reads: two pages per tracker, grab history from the *arr apps and Prowlarr, and the torrent list from qBittorrent. It never zaps an H&R, posts a form, or touches a torrent.
+No. It only reads: the Hit & Run and Peers pages of each tracker, grab history from the *arr apps and Prowlarr, and the torrent list from qBittorrent. It never zaps an H&R, posts a form, or touches a torrent.
 
 ### Q: Which trackers are supported?
 
@@ -48,7 +48,7 @@ Yes. Set `TRACKIE_TD_ENABLED=false` (or `TRACKIE_IPT_ENABLED=false`) and leave o
 
 ### Q: Will this get my account in trouble?
 
-trackie is designed to look like you checking your own stats now and then: two page loads per site every 45-55 minutes, with backoff on errors and a browser User-Agent. Neither site's rules forbid it at the time of writing, but you're responsible for checking your trackers' current rules. See [Security](Security#site-etiquette).
+trackie is designed to look like you checking your own stats now and then: your Hit & Run page and each page of Peers (100 rows a page) every 45-55 minutes, with backoff on errors and a browser User-Agent. Neither site's rules forbid it at the time of writing, but you're responsible for checking your trackers' current rules. See [Security](Security#site-etiquette).
 
 ### Q: What changed in 0.2?
 

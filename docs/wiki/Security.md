@@ -64,7 +64,7 @@ See [Testing Guide](Testing-Guide#fixtures) for the workflow.
 
 Your account's standing is the thing trackie exists to protect, so it's deliberately gentle:
 
-- Two page loads per tracker per cycle, at least 5 seconds apart.
+- Per tracker per cycle, the Hit & Run page and each page of Peers (100 rows a page), at least 5 seconds apart.
 - A minimum poll interval of 10 minutes is enforced; the default is 45-55.
 - Exponential backoff to 6 hours on errors, so an outage or an expired cookie doesn't hammer the site.
 - No retries within a cycle, and no fetches triggered by consumers.

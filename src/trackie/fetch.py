@@ -26,7 +26,7 @@ _PROFILE_LINK = re.compile(r'href="/u/(\d+)"')
 _USER_PARAM = re.compile(r"([?&;]u=)\d+")
 _PASSWORD_FIELD = re.compile(r"<input[^>]+type=[\"']?password", re.IGNORECASE)
 _CLOUDFLARE = ("cf-chl", "challenge-platform", "Just a moment...")
-# IPT shows 100 Peers rows a page: this allows 2,000 torrents, and stops a pager loop
+# Both sites show 100 Peers rows a page: this allows 2,000 torrents, and stops a pager loop
 MAX_PEERS_PAGES = 20
 
 

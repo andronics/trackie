@@ -3,6 +3,7 @@
 import re
 
 from bs4 import BeautifulSoup, Tag
+from bs4.element import NavigableString
 
 from trackie.parsers.models import ParseError
 from trackie.units import UnitError, parse_duration, parse_size
@@ -12,6 +13,7 @@ PRIVATE_COLUMNS = frozenset({"user", "ip", "ip address", "address"})
 
 # "0 B (35.7 MB)": this session's transfer, then lifetime in brackets
 _SESSION_LIFETIME = re.compile(r"^\s*(.+?)\s*\((.+)\)\s*$")
+_PAGE_OF = re.compile(r"Page\s+(\d+)\s+of\s+(\d+)", re.IGNORECASE)
 
 
 def soup(html: str) -> BeautifulSoup:
@@ -106,3 +108,53 @@ def require_columns(cols: dict[str, int], *names: str) -> None:
     missing = [n for n in names if n not in cols]
     if missing:
         raise ParseError(f"table is missing columns {missing}; layout changed?")
+
+
+# Both sites' redesigned Peers pages share these cell formats, under different class names
+
+
+def _own_text(el: Tag) -> str:
+    """The cell's text outside its child elements: "2.63 GB" without "Total 5.95 GB"."""
+    return " ".join(s.strip() for s in el.children if isinstance(s, NavigableString)).strip()
+
+
+def stacked_transfer(el: Tag | None, sub: str, what: str) -> tuple[int, int]:
+    """Redesigned transfer cell -> (session bytes, lifetime bytes).
+
+    "2.63 GB" with a "Total 5.95 GB" line under it is this session, then lifetime;
+    without the line the two are the same. "-" means nothing this session, and a
+    "494 B/s" line shows the current rate.
+    """
+    if el is None:
+        return 0, 0
+    own = _own_text(el)
+    session = 0 if own in ("", "-") else size(own, what)
+    # Other sub-lines show the current rate ("494 B/s") while a transfer is active
+    totals = [t for t in map(text, el.select(sub)) if t.startswith("Total")]
+    if not totals:
+        return session, session
+    return session, size(totals[0].removeprefix("Total").strip(), what)
+
+
+def stacked_seed_time(el: Tag | None, done: str, what: str) -> tuple[int | None, int | None]:
+    """Redesigned seeding cell: "569 h" in the done element, or "247 h to go"."""
+    if el is None:
+        return None, None
+    met = el.select_one(done)
+    value = text(met) if met is not None else _own_text(el)
+    return seed_time("" if value == "-" else value, what)
+
+
+def page_position(pager: Tag | None) -> tuple[int, int] | None:
+    """(current, last) from a pager saying "Page 1 of 3"; None if it can't be read."""
+    m = _PAGE_OF.search(text(pager))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def next_page(pager: Tag | None) -> int | None:
+    """The page after this one; None on the last, or with no readable pager."""
+    position = page_position(pager)
+    if position is None:
+        return None
+    current, last = position
+    return current + 1 if current < last else None

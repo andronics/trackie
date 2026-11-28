@@ -29,6 +29,7 @@ tests/
 ├── fixtures/
 │   ├── ipt_peers.html   # scrubbed real pages, saved 2026-10-20
 │   ├── ipt_peers_redesign.html, ipt_peers_redesign_p2.html  # synthetic: IPT's Peers layout from 2026-10-31
+│   ├── td_peers_redesign.html, td_peers_redesign_p2.html    # synthetic: TD's Peers layout from 2026-11-28
 │   ├── ipt_hnr.html
 │   ├── td_peers.html
 │   ├── td_hnr.html
@@ -71,7 +72,9 @@ The parser tests run against **real pages saved from the sites**, because hand-w
 
 4. **Look** at the diff yourself before committing. The scripts catch IDs and IPs, not everything.
 
-The exception is `ipt_peers_redesign*.html`: a hand-written skeleton of IPT's redesigned Peers page, with made-up names and values, built from a structure-only read of the live page so that no personal data passed through it. Replace it with a scrubbed saved page when one is available.
+The exceptions are `ipt_peers_redesign*.html` and `td_peers_redesign*.html`: hand-written skeletons of the redesigned Peers pages, with made-up names and values. IPT's was built from a structure-only read of the live page so that no personal data passed through it; TD's follows the structure of a saved page that is not committed. Replace them with scrubbed saved pages when available.
+
+`scripts/scrub-fixture.py` does not yet find the username in TD's new header (the profile link now reads "Profile"), so don't commit a scrubbed page in that layout until it does.
 
 Over every tracked file, CI fails on:
 
