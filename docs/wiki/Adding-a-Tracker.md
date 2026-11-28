@@ -39,6 +39,7 @@ Use the helpers in `parsers/common.py` rather than re-implementing them:
 | `header_index(row)` + `require_columns(...)` + `cell(...)` | Finding columns by header text, never by position |
 | `session_lifetime(text, what)` | "0 B (35.7 MB)" cells |
 | `seed_time(text, what)` | Peers seed-time cells → `(seed_time_s, remaining_s)` |
+| `require_seed_state(...)`, `require_marked_seed_state(...)` | Every seeder row: the second when the page marks a met requirement |
 | `size()`, `duration()` | Anything else; they raise `ParseError` with context |
 | `PRIVATE_COLUMNS` | Columns never copied into `raw` (user, IP) |
 
@@ -46,6 +47,7 @@ Rules every parser must follow:
 
 - **Raise `ParseError`, never return empty, when the page isn't what you expect**: no account header (likely a login page), no table, missing columns, a row without a torrent link.
 - **An empty H&R list is valid only when the page confirms it**: IPT checks for its explanatory text, TD for its "H&R Torrents: 0" counter. Find the equivalent on the new site.
+- **An unread seeder is an error**: a seeder with no time to go reads as satisfied, and consumers delete on that. Check every seeder with one of the `require_*` helpers.
 - **Prefer full names**: if the site puts the full name in a `title` attribute while the text is cut short, use the attribute.
 - Never copy username, user ID or IP into any returned field.
 

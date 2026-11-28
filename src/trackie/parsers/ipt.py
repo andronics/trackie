@@ -9,6 +9,7 @@ a Status pill per row instead of Seeders/Leechers heading rows, 100 rows a page
 """
 
 import re
+from typing import Literal
 
 from bs4 import BeautifulSoup, Tag
 
@@ -21,6 +22,8 @@ from trackie.parsers.common import (
     next_page,
     percent,
     require_columns,
+    require_marked_seed_state,
+    require_seed_state,
     seed_time,
     session_lifetime,
     size,
@@ -120,17 +123,19 @@ def _peer_rows(table: Tag) -> list[PeerRow]:
         session_down, lifetime_down = stacked_transfer(
             cell(cells, cols, "downloaded"), ".pr-sub", f"{name}: downloaded"
         )
-        seed_s, remaining_s = stacked_seed_time(
-            cell(cells, cols, "seeding"), ".pr-done", f"{name}: seeding"
-        )
+        seeding = cell(cells, cols, "seeding")
+        seed_s, remaining_s = stacked_seed_time(seeding, ".pr-done", f"{name}: seeding")
         status = text(cell(cells, cols, "status")).lower()
+        role: Literal["seeder", "leecher"] = "seeder" if status.startswith("seed") else "leecher"
+        if role == "seeder":
+            require_marked_seed_state(name, seeding, ".pr-done", seed_s, remaining_s)
 
         rows.append(
             PeerRow(
                 tracker_id=tracker_id(str(link.get("href", "")), _T_PATH),
                 name=name,
                 name_truncated=is_truncated(name),
-                role="seeder" if status.startswith("seed") else "leecher",
+                role=role,
                 uploaded_b=lifetime_up,
                 downloaded_b=lifetime_down,
                 session_uploaded_b=session_up,
@@ -176,6 +181,8 @@ def _legacy_peer_rows(table: Tag, cols: dict[str, int]) -> list[PeerRow]:
         session_up, lifetime_up = session_lifetime(up, f"{name}: uploaded")
         session_down, lifetime_down = session_lifetime(down, f"{name}: downloaded")
         seed_s, remaining_s = seed_time(st, f"{name}: seeding time")
+        if role == "seeder":
+            require_seed_state(name, seed_s, remaining_s)
 
         rows.append(
             PeerRow(
