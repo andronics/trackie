@@ -11,7 +11,6 @@ a Status pill per row instead of Seeders/Leechers heading rows, 100 rows a page
 import re
 
 from bs4 import BeautifulSoup, Tag
-from bs4.element import NavigableString
 
 from trackie.parsers.common import (
     PRIVATE_COLUMNS,
@@ -19,12 +18,15 @@ from trackie.parsers.common import (
     duration,
     header_index,
     is_truncated,
+    next_page,
     percent,
     require_columns,
     seed_time,
     session_lifetime,
     size,
     soup,
+    stacked_seed_time,
+    stacked_transfer,
     text,
     tracker_id,
 )
@@ -33,7 +35,6 @@ from trackie.units import parse_number
 
 _PEERS_ID = re.compile(r"[?;&]t=(\d+)")
 _T_PATH = re.compile(r"/t/(\d+)")
-_PAGE_OF = re.compile(r"Page\s+(\d+)\s+of\s+(\d+)", re.IGNORECASE)
 _INTS = re.compile(r"\d+")
 _POINTS = re.compile(r"([\d.,]+)\s*Points", re.IGNORECASE)
 # The explanatory text under the H&R table; present even when the list is empty
@@ -89,39 +90,8 @@ def parse_peers(html: str) -> PeersPage:
         if doc.select_one("#pr .pr-empty") is not None:
             return PeersPage(account=account, rows=[])
         raise ParseError("no Peers table found")
-    return PeersPage(account=account, rows=_peer_rows(table), next_page=_next_page(doc))
-
-
-def _own_text(el: Tag) -> str:
-    """The cell's text outside its child elements: "2.63 GB" without "Total 5.95 GB"."""
-    return " ".join(s.strip() for s in el.children if isinstance(s, NavigableString)).strip()
-
-
-def _transfer(el: Tag | None, what: str) -> tuple[int, int]:
-    """Redesigned transfer cell -> (session bytes, lifetime bytes).
-
-    "2.63 GB" with a "Total 5.95 GB" line under it is this session, then lifetime;
-    without the line the two are the same. "-" means nothing this session, and a
-    "494 B/s" line shows the current rate.
-    """
-    if el is None:
-        return 0, 0
-    own = _own_text(el)
-    session = 0 if own in ("", "-") else size(own, what)
-    # Other .pr-sub lines show the current rate ("494 B/s") while a transfer is active
-    totals = [t for t in map(text, el.select(".pr-sub")) if t.startswith("Total")]
-    if not totals:
-        return session, session
-    return session, size(totals[0].removeprefix("Total").strip(), what)
-
-
-def _seeding(el: Tag | None, what: str) -> tuple[int | None, int | None]:
-    """Redesigned seeding cell: "569 h" in .pr-done ("Requirement met" below) or "247 h to go"."""
-    if el is None:
-        return None, None
-    done = el.select_one(".pr-done")
-    value = text(done) if done is not None else _own_text(el)
-    return seed_time("" if value == "-" else value, what)
+    pager = doc.select_one("nav.pr-pager")
+    return PeersPage(account=account, rows=_peer_rows(table), next_page=next_page(pager))
 
 
 def _peer_rows(table: Tag) -> list[PeerRow]:
@@ -144,11 +114,15 @@ def _peer_rows(table: Tag) -> list[PeerRow]:
         raw = {
             col: text(c) for col, c in zip(cols, cells, strict=False) if col not in PRIVATE_COLUMNS
         }
-        session_up, lifetime_up = _transfer(cell(cells, cols, "uploaded"), f"{name}: uploaded")
-        session_down, lifetime_down = _transfer(
-            cell(cells, cols, "downloaded"), f"{name}: downloaded"
+        session_up, lifetime_up = stacked_transfer(
+            cell(cells, cols, "uploaded"), ".pr-sub", f"{name}: uploaded"
         )
-        seed_s, remaining_s = _seeding(cell(cells, cols, "seeding"), f"{name}: seeding")
+        session_down, lifetime_down = stacked_transfer(
+            cell(cells, cols, "downloaded"), ".pr-sub", f"{name}: downloaded"
+        )
+        seed_s, remaining_s = stacked_seed_time(
+            cell(cells, cols, "seeding"), ".pr-done", f"{name}: seeding"
+        )
         status = text(cell(cells, cols, "status")).lower()
 
         rows.append(
@@ -170,15 +144,6 @@ def _peer_rows(table: Tag) -> list[PeerRow]:
             )
         )
     return rows
-
-
-def _next_page(doc: BeautifulSoup) -> int | None:
-    pager = doc.select_one("nav.pr-pager")
-    m = _PAGE_OF.search(text(pager)) if pager is not None else None
-    if m is None:
-        return None
-    current, last = int(m.group(1)), int(m.group(2))
-    return current + 1 if current < last else None
 
 
 def _legacy_peer_rows(table: Tag, cols: dict[str, int]) -> list[PeerRow]:

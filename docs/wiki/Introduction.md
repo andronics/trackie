@@ -46,7 +46,7 @@ trackie gives automation (and you) the tracker's view, so cleanup can wait until
 
 ✅ **Fails safe** - A failed or suspicious fetch never replaces good data; missing data is "unknown", never "satisfied"
 
-✅ **Polite by design** - Two page loads per tracker per cycle, at least 5 s apart, every 45-55 minutes, backing off on errors
+✅ **Polite by design** - Only your Hit & Run and Peers pages each cycle, at least 5 s apart, every 45-55 minutes, backing off on errors
 
 ✅ **Secrets stay secret** - Cookies and API keys via Docker secrets (`_FILE` variables); never logged, never in error messages
 

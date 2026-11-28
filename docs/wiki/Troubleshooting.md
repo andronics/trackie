@@ -46,14 +46,14 @@ Backoff means the next attempt can be up to 6 hours away; see `next_poll`. Resta
 
 ### `error_kind: parse`
 
-**Symptoms:** `no Peers table found`, `table is missing columns ['seed time']; layout changed?`, `unrecognised duration unit: '4.9 fortnights to go'`.
+**Symptoms:** `no Peers table found`, `table is missing columns ['seed time']; layout changed?`, `unrecognised duration unit: '4.9 fortnights to go'`, `unknown Peers status 'paused'`, `seeding, but neither met nor to go`, `100 rows of 434 and no readable pager`, `no readable pager and no Peers counts`, `Hit & Run page gives no torrent count`, `100 Hit & Run rows of 140`.
 
 **What it means:** the page loaded, but it isn't laid out the way the parser expects. Usually the site has changed its design.
 
 **Solutions:**
 
 1. Save the page from your browser (**File → Save Page As**, HTML only) into the repository's git-ignored `data/` folder.
-2. Open an issue with the error message. **Don't attach the raw page:** it contains your username, user ID and IP. Scrub it first with `scripts/scrub-fixture.py` (see [Testing Guide](Testing-Guide#fixtures)).
+2. Open an issue with the error message. **Don't attach the raw page:** it contains your username, user ID and IP. Scrub it first with `scripts/scrub-fixture.py` (see [Testing Guide](Testing-Guide#fixtures)). The script does not yet remove your username from TorrentDay's redesigned pages, so check for it yourself.
 
 Old data keeps being served in the meantime.
 

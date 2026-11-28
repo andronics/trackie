@@ -11,7 +11,7 @@ Each tracker is polled on its own timer:
 | `poll.max_backoff` | 21600 s (6 h) | The longest wait after repeated failures |
 | `<site>.request_gap` (`ipt`, `td`) | 5 s | Minimum time between the page loads of one fetch (plus up to half again at random): H&R, then each Peers page |
 
-Every tracker is fetched once at startup; any saved data is served until that fetch completes. Each poll is two page loads per tracker. Nothing else triggers a fetch; a busy consumer calling `/snapshot` costs the trackers nothing.
+Every tracker is fetched once at startup; any saved data is served until that fetch completes. Each poll is one Hit & Run page load per tracker, plus one for each page of Peers. Nothing else triggers a fetch; a busy consumer calling `/snapshot` costs the trackers nothing.
 
 ### Backoff
 

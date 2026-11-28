@@ -24,14 +24,14 @@ This page follows one polling cycle from "time to fetch" to the JSON you get fro
 
 ### 1. Fetch
 
-For each enabled tracker, trackie loads two pages, **Hit & Run first**:
+For each enabled tracker, trackie loads two lists, **Hit & Run first**:
 
 | Page | IPTorrents | TorrentDay |
 |------|------------|------------|
 | Hit & Run | `/seeding_required.php` | `/seed_back.php` |
 | Peers | `/peers?u=<your user ID>` | `/peers?u=<your user ID>` |
 
-Hit & Run goes first because it needs no user ID, and its page header links to your profile, so trackie reads your user ID from there instead of making you configure it. Requests to the same site are at least 5 seconds apart (plus a little randomness), with a normal browser User-Agent. See [Supported Trackers](Supported-Trackers) for what each page shows.
+Hit & Run goes first because it needs no user ID, and its page header links to your profile, so trackie reads your user ID from there instead of making you configure it. Both sites show 100 Peers rows a page, and trackie loads every page. Requests to the same site are at least 5 seconds apart (plus a little randomness), with a normal browser User-Agent. See [Supported Trackers](Supported-Trackers) for what each page shows.
 
 ### 2. Parse
 
@@ -47,7 +47,7 @@ Peers rows and Hit & Run rows are joined on the tracker's torrent ID into one **
 
 | Status | Meaning |
 |--------|---------|
-| `hnr` | On the Hit & Run list. Stays there until reset or 1:1, even if you've started seeding again |
+| `hnr` | On the Hit & Run list. IPT keeps it there until reset or 1:1, even if you've started seeding again; TorrentDay's redesigned page leaves out torrents being seeded |
 | `required` | On Peers with time still to go ("4.9 days to go"), or still downloading |
 | `satisfied` | On Peers, seeding requirement met (plain "2.1 weeks", no "to go") |
 

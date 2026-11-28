@@ -36,6 +36,12 @@ IPT redesigned its Peers page around 2026-10-31, and trackie reads both layouts.
 - Rows come 100 to a page (`Page 1 of 3`), and trackie fetches every page, with the request gap before each one.
 - The IP is now under **Address**, which is also never copied.
 
+TorrentDay redesigned its site by 2026-11-28, and trackie reads both layouts here too. Its new Peers page has the same columns and cells as IPT's, with these differences:
+
+- Seeding time is coarser: `6 weeks` with `Requirement met` under it, or `2 days to go`.
+- A seeding row that is neither marked met nor shows time to go, a status other than `Seeding` or `Leeching`, or an unreadable pager when the counts don't show that every row is on the page, fails the poll rather than being guessed at.
+- The page header changed on every page, including Hit & Run; trackie reads the old and the new one.
+
 **Absence means unknown.** A paused, stalled or erroring torrent drops off the Peers page. trackie never reads that as "satisfied".
 
 **Values are coarse.** "2.1 weeks" has one decimal place, so it's only accurate to about ±8 hours. Fine for a yes/no, fuzzy near a threshold.
@@ -46,11 +52,13 @@ Failures only: torrents you stopped seeding before reaching the requirement.
 
 | Column | IPTorrents | TorrentDay |
 |--------|------------|------------|
-| Torrent | Full name, link `/t/<id>` | Full name, link `details.php?id=<id>` |
+| Torrent | Full name, link `/t/<id>` | Full name, link `torrent.php?id=<id>` (before the redesign `details.php?id=<id>`) |
 | Uploaded / Downloaded | Lifetime totals | Lifetime totals |
 | Gap | Bytes still needed for 1:1 → `gap_b` | Same |
-| Seeding Time | Seeded so far toward the reset ("0.0 hours") → `hnr_seed_time_s` | Same ("0.0 h") |
+| Seeding Time | Seeded so far toward the reset ("0.0 hours") → `hnr_seed_time_s` | Same ("26.5 h" of 72; the "to go" line is ignored) |
 | Extra | "N hours ago" stopped, zap cost in points | Clear cost in bonus points or upload credit |
+
+TorrentDay's redesigned page gives the number of torrents in its heading, `H&R Torrents (9)`. trackie fails the poll if it reads fewer rows than that (a list split over pages, or a changed layout), because a missed row could let a torrent read as satisfied. The page also says torrents being seeded do not count while your client reports them, so one you resume leaves this list and takes its status from Peers.
 
 ### The Page Header
 
@@ -64,4 +72,4 @@ qBittorrent shows which tracker a torrent uses by its announce URL's hostname, a
 
 ### Site Policy
 
-Neither site's rules forbid scripted access to your own pages. trackie keeps its footprint to roughly what a person checking their own stats would do: two page loads per site per cycle, every 45-55 minutes, never triggered by anything else, backing off on errors. Read your trackers' current rules yourself before running it; they're the authority, not this page.
+Neither site's rules forbid scripted access to your own pages. trackie keeps its footprint to roughly what a person checking their own stats would do: the Hit & Run page and each page of Peers (100 rows a page) per site per cycle, every 45-55 minutes, never triggered by anything else, backing off on errors. Read your trackers' current rules yourself before running it; they're the authority, not this page.
