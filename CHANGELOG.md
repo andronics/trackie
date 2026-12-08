@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/andronics/trackie/compare/v0.2.3...v0.2.4) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** cap opentelemetry-api below 1.46 ([#50](https://github.com/andronics/trackie/issues/50)) ([2d6888d](https://github.com/andronics/trackie/commit/2d6888dddbe328b7756105eaefbf4d74d357e5b0))
+
 ## [0.2.3](https://github.com/andronics/trackie/compare/v0.2.2...v0.2.3) (2026-11-28)
 
 
