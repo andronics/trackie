@@ -20,7 +20,7 @@ RUN --mount=type=bind,source=contrib/system-packages.txt,target=/tmp/system-pack
 
 # Dependencies, then the package, into /opt/venv
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
 
 # From the lock file, compiled, without dev dependencies, with the base image's
 # Python (never a downloaded one)
@@ -90,7 +90,7 @@ ENV TRACKIE_LISTEN_HOST=0.0.0.0
 USER 1000:1000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ.get('TRACKIE_LISTEN_PORT', '8080')}/health\", timeout=4)"]
+    CMD ["/opt/venv/bin/trackie", "health"]
 
 EXPOSE 8080
 VOLUME ["/var/lib/trackie"]

@@ -11,13 +11,10 @@ dependencies = [
     "pyyaml>=6.0",
     "typer>=0.15",
     "fastapi>=0.115",
-    # opentelemetry-api 1.46.0 breaks fastapi (up to at least 0.165.1): requests raise TypeError from
-    # get_logger, and the opentelemetry._logs it imports is deprecated. Remove this line when a
-    # fastapi release works with it, and raise fastapi's minimum to that release.
-    "opentelemetry-api<1.46",
+    # cap: opentelemetry-api 1.46.0 makes FastAPI requests raise TypeError from get_logger.
+    # lift when: opentelemetry-api 1.46.0 is yanked on PyPI, or review on 2027-06-01. since: 2026-12-04
+    "opentelemetry-api!=1.46.0",
     "uvicorn>=0.34",
-    # Media rule 2026-12-04: newer opentelemetry-api makes FastAPI requests raise TypeError
-    "opentelemetry-api<1.46",
     # Fetching and parsing the trackers' pages, and the *arr and qBittorrent APIs
     "requests>=2.31",
     "beautifulsoup4>=4.12",
