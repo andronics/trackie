@@ -28,7 +28,11 @@ concurrency:
 
 jobs:
   release-please:
+    # release-please and lock stay hosted: they take the release App token (A2 moves them).
     runs-on: ubuntu-latest
+    # Never runs on a pull request: a fixed limit (template-base decision 0009). A short job
+    # that talks to GitHub's API; 10 leaves generous room for a long history or a slow one.
+    timeout-minutes: 10
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
@@ -73,7 +77,11 @@ jobs:
   lock:
     needs: release-please
     if: needs.release-please.outputs.pr != '' && needs.release-please.outputs.release_created != 'true'
+    # Stays hosted: it takes the release App token (A2 moves it).
     runs-on: ubuntu-latest
+    # Never runs on a pull request: a fixed limit (template-base decision 0009). uv lock
+    # and a push, under a minute; 10 leaves generous room for a large dependency tree.
+    timeout-minutes: 10
     steps:
       - id: app-token
         if: vars.RELEASE_APP_CLIENT_ID != ''
