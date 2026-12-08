@@ -15,6 +15,20 @@ Print the effective configuration and where each value came from. Secrets are ma
 |---|---|---|
 | `--config`, `-c` | `TRACKIE_CONFIG` | Config file (default /etc/trackie/config.yaml; missing is fine). |
 
+### `trackie health`
+
+Exit 0 if the running server answers its health endpoint with 2xx, 1 if not.
+
+The image's HEALTHCHECK runs it (template-python decision 0010). It reads the config as
+serve does and asks http://<listen.host>:<listen.port>, or 127.0.0.1 when listen.host is
+0.0.0.0 or ::. One line on stderr says why it failed; nothing is printed on success.
+
+| Option | Environment variable | Description |
+|---|---|---|
+| `--config`, `-c` | `TRACKIE_CONFIG` | Config file (default /etc/trackie/config.yaml; missing is fine). |
+| `--ready` |  | Ask /readyz (readiness) instead of /health (liveness). |
+| `--timeout` |  | Seconds to wait for the answer. |
+
 ### `trackie serve`
 
 Run the HTTP server.
